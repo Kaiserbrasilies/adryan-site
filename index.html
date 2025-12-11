@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AquaControl</title>
+  <style>
+    :root{--accent:#0b76d1;--bg:#f5f8fb;--card:#ffffff;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial; margin:0;background:var(--bg);color:#0f172a}
+
+    /* Top title bar - centered */
+    header{background:linear-gradient(90deg,var(--accent),#0ea5a1);padding:18px 12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(2,6,23,0.08)}
+    header h1{margin:0;font-size:20px;color:white;letter-spacing:0.4px}
+
+    /* Layout */
+    .container{max-width:980px;margin:32px auto;padding:0 16px}
+    .card{background:var(--card);border-radius:12px;padding:20px;box-shadow:0 6px 20px rgba(2,6,23,0.06)}
+
+    /* Auth area */
+    .auth{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .auth .welcome{display:flex;flex-direction:column;justify-content:center;padding:28px}
+    .auth h2{margin:0 0 8px}
+    label{display:block;font-size:13px;margin:10px 0 6px;color:var(--muted)}
+    input[type=text],input[type=password],input[type=email],input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef}
+    button{background:var(--accent);color:#fff;padding:10px 14px;border:0;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;color:var(--accent);border:1px solid rgba(11,118,209,0.15)}
+
+    /* Dashboard */
+    .dashboard{display:grid;grid-template-columns:1fr 320px;gap:20px}
+    .stats{display:flex;gap:12px;align-items:center}
+    .stat{flex:1;padding:14px;border-radius:10px;background:linear-gradient(180deg,#fff,#f8fafc);text-align:center}
+    .stat h3{margin:0;font-size:18px}
+    .stat p{margin:6px 0 0;color:var(--muted);font-size:13px}
+
+    .progress-wrap{background:#eef2f7;border-radius:12px;padding:10px}
+    .progress{height:24px;background:linear-gradient(90deg,var(--accent),#06b6d4);border-radius:10px;width:0}
+
+    /* Consumption graph (simple bars) */
+    .bars{display:flex;align-items:end;gap:8px;height:160px;padding:12px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfeff)}
+    .bar{flex:1;display:flex;flex-direction:column;align-items:center}
+    .bar > .col{width:100%;border-radius:6px 6px 0 0;background:var(--accent);min-height:8px}
+    .bar span{font-size:12px;margin-top:6px;color:var(--muted)}
+
+    /* Small responsive tweaks */
+    @media(max-width:900px){.auth{grid-template-columns:1fr}.dashboard{grid-template-columns:1fr}}
+
+    .top-actions{display:flex;gap:8px;align-items:center}
+    .right-card{display:flex;flex-direction:column;gap:14px}
+    .small{font-size:13px;color:var(--muted)}
+
+    .hidden{display:none}
+    .center{text-align:center}
+    footer{margin:28px 0;text-align:center;color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AquaControl — CAGECE</h1>
+  </header>
+
+  <main class="container">
+    <!-- AUTH / DASHBOARD container -->
+    <div id="view-auth" class="card auth">
+      <div class="welcome">
+        <h2>Bem-vindo</h2>
+        <p class="small">Monitore o consumo de água da sua conta, encontre desperdícios e economize.</p>
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='120'><rect rx='12' width='220' height='120' fill='%23f0f9ff'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%230b76d1' font-size='18' font-family='Arial'>Painel de Consumo</text></svg>" alt="ilust" style="margin-top:18px;border-radius:8px;max-width:100%"/>
+      </div>
+
+      <div>
+        <!-- Login -->
+        <div id="box-login" class="card">
+          <h3 class="center">Entrar</h3>
+          <label for="login-email">E‑mail</label>
+          <input id="login-email" type="email" placeholder="seu@empresa.com" />
+          <label for="login-pass">Senha</label>
+          <input id="login-pass" type="password" placeholder="••••••" />
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+            <button id="btn-login">Entrar</button>
+            <button id="show-register" class="ghost">Criar conta</button>
+          </div>
+          <p id="login-msg" class="small center" style="margin-top:10px;color:#c026d3"></p>
+        </div>
+
+        <!-- Register (hidden initially) -->
+        <div id="box-register" class="card hidden" style="margin-top:16px">
+          <h3 class="center">Cadastrar</h3>
+          <label for="reg-name">Nome</label>
+          <input id="reg-name" type="text" placeholder="Seu nome" />
+          <label for="reg-email">E‑mail</label>
+          <input id="reg-email" type="email" placeholder="seu@empresa.com" />
+          <label for="reg-pass">Senha</label>
+          <input id="reg-pass" type="password" placeholder="Crie uma senha" />
+          <label for="reg-meter">Consumo inicial (m³) — opcional</label>
+          <input id="reg-meter" type="number" min="0" placeholder="ex: 12.5" />
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+            <button id="btn-register">Criar conta</button>
+            <button id="show-login" class="ghost">Voltar</button>
+          </div>
+          <p id="reg-msg" class="small center" style="margin-top:10px;color:#059669"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard view (hidden until login) -->
+    <div id="view-dashboard" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px">
+        <div>
+          <h2 id="dash-title" style="margin:0">Painel de Consumo</h2>
+          <p class="small">Bem-vindo, <span id="user-name">Usuário</span></p>
+        </div>
+        <div class="top-actions">
+          <div class="small">Meta mensal: <strong id="monthly-target">100</strong> m³</div>
+          <button id="btn-logout" class="ghost">Sair</button>
+        </div>
+      </div>
+
+      <div class="dashboard">
+        <div>
+          <div class="card">
+            <div class="stats">
+              <div class="stat">
+                <h3 id="stat-month">0 m³</h3>
+                <p>Consumo este mês</p>
+              </div>
+              <div class="stat">
+                <h3 id="stat-daily">0 m³</h3>
+                <p>Consumo hoje</p>
+              </div>
+            </div>
+
+            <div style="margin-top:14px">
+              <div class="small">Progresso da meta mensal</div>
+              <div class="progress-wrap" style="margin-top:8px">
+                <div id="progress" class="progress"></div>
+              </div>
+            </div>
+
+            <div style="margin-top:18px">
+              <div class="small">Consumo diário (últimos 7 dias)</div>
+              <div id="bars" class="bars" style="margin-top:12px"></div>
+            </div>
+
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <h3 style="margin-top:0">Registrar uso manual</h3>
+            <label for="add-amount">Litros usados agora (L)</label>
+            <input id="add-amount" type="number" min="0" placeholder="ex: 15" />
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <button id="btn-add">Adicionar</button>
+              <button id="btn-simulate" class="ghost">Simular 7 dias</button>
+            </div>
+            <p class="small" style="margin-top:10px">Dica: registre medições reais para entender picos de consumo.</p>
+          </div>
+        </div>
+
+        <aside class="right-card card">
+          <div>
+            <h4 style="margin:0 0 6px">Resumo rápido</h4>
+            <p class="small">Consumo médio diário: <strong id="avg-daily">0</strong> L</p>
+            <p class="small">Faturamento estimado: <strong id="est-bill">R$ 0,00</strong></p>
+          </div>
+
+          <div>
+            <h4 style="margin:0 0 6px">Ações rápidas</h4>
+            <button id="btn-export" class="ghost">Exportar CSV</button>
+            <button id="btn-clear" class="ghost">Limpar dados</button>
+          </div>
+        </aside>
+      </div>
+
+    </div>
+
+    <footer class="small">Sistema simples local (sem servidor). Dados salvos no navegador.</footer>
+  </main>
+
+  <script>
+    // --- Simple local users storage
+    const LS_USERS = 'agua_users_v1'
+    const LS_CURRENT = 'agua_current_user'
+
+    function readUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS) || '{}') }catch(e){return {}} }
+    function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)) }
+
+    // Utilities
+    const q = id => document.getElementById(id)
+
+    // --- Auth flow
+    q('show-register').addEventListener('click', ()=>{ q('box-register').classList.remove('hidden'); q('box-login').classList.add('hidden'); })
+    q('show-login').addEventListener('click', ()=>{ q('box-register').classList.add('hidden'); q('box-login').classList.remove('hidden'); })
+
+    q('btn-register').addEventListener('click', ()=>{
+      const name = q('reg-name').value.trim(); const email = q('reg-email').value.trim().toLowerCase(); const pass = q('reg-pass').value; const meter = parseFloat(q('reg-meter').value) || 0
+      if(!name||!email||!pass){ q('reg-msg').textContent = 'Preencha nome, e‑mail e senha.'; return }
+      const users = readUsers(); if(users[email]){ q('reg-msg').textContent = 'Já existe conta com este e‑mail.'; return }
+      // initialize with sample daily liters for 30 days (in liters)
+      const daily = Array.from({length:30},(_,i)=> Math.round((meter*1000/30) + (Math.random()*200-100)))
+      users[email] = {name, pass, daily}
+      saveUsers(users)
+      q('reg-msg').textContent = 'Conta criada — faça login.'
+      setTimeout(()=>{ q('show-login').click(); q('reg-msg').textContent=''; },900)
+    })
+
+    q('btn-login').addEventListener('click', ()=>{
+      const email = q('login-email').value.trim().toLowerCase(); const pass = q('login-pass').value
+      const users = readUsers();
+      if(!users[email] || users[email].pass !== pass){ q('login-msg').textContent = 'E‑mail ou senha inválidos.'; return }
+      localStorage.setItem(LS_CURRENT, email); showDashboard()
+    })
+
+    q('btn-logout').addEventListener('click', ()=>{ localStorage.removeItem(LS_CURRENT); location.reload() })
+
+    // --- Dashboard logic
+    function showDashboard(){
+      const current = localStorage.getItem(LS_CURRENT); if(!current) return
+      const users = readUsers(); const user = users[current];
+      q('view-auth').classList.add('hidden'); q('view-dashboard').classList.remove('hidden')
+      q('user-name').textContent = user.name
+      renderStats(user)
+    }
+
+    function litersToCubicMeters(L){ return (L/1000).toFixed(2) }
+
+    function renderStats(user){
+      // assume monthly target 100 m3
+      const monthlyTarget = 100; q('monthly-target').textContent = monthlyTarget
+      const last30 = user.daily.slice(-30)
+      const monthLiters = last30.reduce((a,b)=>a+b,0)
+      q('stat-month').textContent = litersToCubicMeters(monthLiters) + ' m³'
+      const todayLiters = last30[last30.length-1] || 0
+      q('stat-daily').textContent = Math.round(todayLiters) + ' L'
+
+      const progress = Math.min(100, (monthLiters/1000)/monthlyTarget *100)
+      q('progress').style.width = progress + '%'
+
+      // bars for last 7 days
+      const last7 = last30.slice(-7)
+      const bars = q('bars'); bars.innerHTML = ''
+      const max = Math.max(...last7, 10)
+      last7.forEach((v,idx)=>{
+        const bar = document.createElement('div'); bar.className='bar'
+        const col = document.createElement('div'); col.className='col'
+        const h = Math.round((v/max)*120) + 'px'
+        col.style.height = h
+        bar.appendChild(col)
+        const lbl = document.createElement('span'); lbl.textContent = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][idx]
+        bar.appendChild(lbl)
+        bars.appendChild(bar)
+      })
+
+      // averages and bill rough estimate
+      const avg = Math.round(monthLiters / 30)
+      q('avg-daily').textContent = avg + ' L'
+      // estimate price R$ 3.50 per m3 (example)
+      const est = ((monthLiters/1000) * 3.5).toFixed(2)
+      q('est-bill').textContent = 'R$ ' + est
+    }
+
+    // Add new measurement (liters)
+    q('btn-add').addEventListener('click', ()=>{
+      const v = parseFloat(q('add-amount').value)
+      if(!v || v<=0) return alert('Insira valor em litros.')
+      const current = localStorage.getItem(LS_CURRENT); const users = readUsers(); const user = users[current]
+      user.daily.push(Math.round(v))
+      // keep only last 90 days
+      if(user.daily.length>90) user.daily = user.daily.slice(-90)
+      users[current]=user; saveUsers(users); renderStats(user); q('add-amount').value=''
+    })
+
+    // simulate 7 days of random data
+    q('btn-simulate').addEventListener('click', ()=>{
+      const current = localStorage.getItem(LS_CURRENT); const users = readUsers(); const user = users[current]
+      for(let i=0;i<7;i++){ user.daily.push(Math.round(500 + Math.random()*1200)) }
+      if(user.daily.length>90) user.daily = user.daily.slice(-90)
+      users[current]=user; saveUsers(users); renderStats(user)
+    })
+
+    // export CSV
+    q('btn-export').addEventListener('click', ()=>{
+      const current = localStorage.getItem(LS_CURRENT); const users = readUsers(); const user = users[current]
+      let csv = 'dia,litros\n'; user.daily.forEach((v,i)=> csv += `${i+1},${v}\n`)
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='consumo.csv'; a.click(); URL.revokeObjectURL(url)
+    })
+
+    q('btn-clear').addEventListener('click', ()=>{
+      if(!confirm('Limpar todos os dados de consumo desta conta?')) return
+      const current = localStorage.getItem(LS_CURRENT); const users = readUsers(); const user = users[current]
+      user.daily = [];
+      users[current]=user; saveUsers(users); renderStats(user)
+    })
+
+    // Auto-login if current
+    if(localStorage.getItem(LS_CURRENT)) showDashboard()
+
+    // Initialize with a demo user if storage empty
+    (function initDemo(){ const users = readUsers(); if(Object.keys(users).length===0){ const email='demo@empresa.com'; users[email]={name:'Usuário Demo',pass:'demo123',daily:Array.from({length:30},(_,i)=> Math.round(800+Math.random()*1100))}; saveUsers(users) }} )()
+  </script>
+</body>
+</html>
